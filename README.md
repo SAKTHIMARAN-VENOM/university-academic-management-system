@@ -1,75 +1,32 @@
-# Student Performance Intelligence API
+# University Academic Management System
 
-A full-stack application for monitoring and predicting student academic performance. 
+A production-ready robust full-stack solution serving administrators and students for tracking performance, managing academic records, predicting risk, and visualizing internal demographics.
 
 ## Features
-- PostgreSQL Database using SQLAlchemy ORM
-- FastAPI for high-performance REST endpoints
-- Scikit-learn Logistic Regression for Academic Risk Prediction
-- Streamlit application displaying analytical KPIs and graphs (Plotly)
 
-## Prerequisites
+- **Role-Based Authentication**: Native student and administrator secure entryways using JWT mechanisms.
+- **Deep Academic Analytics**: Predictively computes student persistence and SGPA records internally.
+- **Unified Clean Dashboard**: A modern, clean layout bridging complex stats gracefully.
+- **Seamless Integrations**: Natively constructed to easily deploy parallel onto Vercel and Render environments via Vite and FastAPI respectively.
 
-- Python 3.8+
-- PostgreSQL
-- Pip
+## Tech Stack
 
-## Database Setup
+- **Frontend**: React, Vite, Recharts, TailwindCSS, Lucide.
+- **Backend**: Python, FastAPI, SQLAlchemy, Passlib.
+- **Database**: PostgreSQL (Configured for Supabase).
 
-1. Make sure PostgreSQL is installed and running on your machine.
-2. Create a database named `student_db`.
-    - Note: Assuming default local postgres instance username `postgres` and password `password`.
-3. Set your database credentials in `backend/database.py` (Default target: `postgresql://postgres:password@localhost:5432/student_db`).
-   Alternatively, export it as an environment variable:
-   ```bash
-   export DATABASE_URL="postgresql://username:password@localhost:5432/student_db"
-   ```
+## Deployment Steps
 
-## Installation
+1. Configure **Supabase**. Push Postgres string to `DATABASE_URL` internally inside Render's Variables list.
+2. Initialize **Render** mapping backend pipeline via Build Command `pip install -r requirements.txt` and Start Command `uvicorn main:app --host 0.0.0.0 --port 10000`. Set Root Directory to `backend/`.
+3. Link **Vercel** mapping Root Config to `frontend/`. Establish Environment Variable `VITE_API_URL` explicitly setting it as the live Render server outbound link. 
 
-1. Navigate to the project directory:
-   ```bash
-   cd c:/Dbms-project
-   ```
-2. Install the Python requirements:
-   ```bash
-   pip install -r requirements.txt
-   ```
+## Demo Credentials
 
-## Running the Application
+### Student:
+**Login ID:** `student1`
+**Password:** `student123`
 
-### 1. Backend API (FastAPI)
-
-In a terminal, navigate to the `c:/Dbms-project` directory.
-Run the FastAPI server using Uvicorn:
-```bash
-uvicorn backend.main:app --reload
-```
-The backend starts at `http://localhost:8000`. 
-Swagger UI with API Documentation is available at `http://localhost:8000/docs`. Wait a few moments for the database schemas to build.
-
-### 2. Training the Machine Learning Model (Optional)
-
-The backend provides a fallback mechanism, but if you have inserted some records via your database or `add-grade` API endpoints, execute the training script manually:
-```bash
-python backend/ml/train.py
-```
-This saves the serialized Logistic Regression `model.pkl`.
-
-### 3. Frontend App (Streamlit Dashboard)
-
-In a new terminal window or tab, navigate to the `c:/Dbms-project` directory.
-Run the Streamlit application:
-```bash
-streamlit run frontend/app.py
-```
-This launches the UI dashboard, typically to `http://localhost:8501`.
-
-## Architecture Details
-
-- `backend/models.py`: Defines SQL schemas 
-- `backend/schemas.py`: Input/Output validations
-- `backend/crud.py`: Database operations including metrics calculations
-- `backend/ml/`: Houses scikit-learn training sequences and predictions
-- `frontend/app.py`: Analytics viewer and API caller connecting to our ML prediction pipeline.
-
+### Admin:
+**Login ID:** `admin1`
+**Password:** `admin123`

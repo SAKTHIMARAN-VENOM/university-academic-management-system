@@ -5,9 +5,10 @@ from . import crud, models, schemas
 from .database import engine, get_db
 from .ml.predict import get_risk_prediction
 
+# Re-enforce schema definitions naturally
 models.Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Student Performance Intelligence API")
+app = FastAPI(title="University Student Intelligence System")
 
 app.add_middleware(
     CORSMiddleware,
@@ -16,46 +17,174 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+from .auth import verify_password, create_access_token, get_current_user, get_current_admin
 
-@app.post("/add-student", response_model=schemas.StudentResponse)
-def add_student(student: schemas.StudentCreate, db: Session = Depends(get_db)):
-    return crud.create_student(db=db, student=student)
 
-@app.post("/add-course", response_model=schemas.CourseResponse)
-def add_course(course: schemas.CourseCreate, db: Session = Depends(get_db)):
-    return crud.create_course(db=db, course=course)
+@app.post("/login", response_model=schemas.Token)
+def login(request: schemas.LoginRequest, db: Session = Depends(get_db)):
+    if request.role == "student":
+        user = db.query(models.Student).filter(models.Student.login_id == request.login_id).first()
+    elif request.role == "admin":
+        user = db.query(models.Admin).filter(models.Admin.login_id == request.login_id).first()
+    else:
+        raise HTTPException(status_code=400, detail="Invalid role specified")
 
-@app.post("/add-grade", response_model=schemas.GradeResponse)
-def add_grade(grade: schemas.GradeCreate, db: Session = Depends(get_db)):
-    return crud.create_grade(db=db, grade=grade)
+    if not user or not verify_password(request.password, user.password_hash):
+        raise HTTPException(
+            status_code=401,
+            detail="Incorrect username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    access_token = create_access_token(data={"sub": user.login_id, "role": request.role})
+    return {"access_token": access_token, "token_type": "bearer", "role": request.role}
+
+@app.get("/stats")
+def get_general_stats(db: Session = Depends(get_db)):
+    total = db.query(models.Student).count()
+    from sqlalchemy import func
+    avg_query = db.query(func.avg(models.AcademicRecord.final_marks)).scalar()
+    return {
+        "total_students": total,
+        "average_marks": float(avg_query) if avg_query else 0.0
+    }
 
 @app.get("/top-students")
 def get_top_students(db: Session = Depends(get_db)):
     return crud.get_top_students(db=db)
 
-@app.get("/student-performance/{student_id}")
-def student_performance(student_id: int, db: Session = Depends(get_db)):
-    perf = crud.get_student_performance(db=db, student_id=student_id)
-    if not perf:
+
+# ========== STUDENT LIST + FULL ==========
+@app.get("/students", response_model=list[schemas.StudentListItem])
+def list_students(db: Session = Depends(get_db)):
+    return db.query(models.Student).all()
+
+@app.get("/students/{student_id}/full")
+def get_student_full(student_id: int, db: Session = Depends(get_db)):
+    student = db.query(models.Student).filter(models.Student.id == student_id).first()
+    if not student:
         raise HTTPException(status_code=404, detail="Student not found")
-    return perf
+
+    perf = crud.get_student_performance(db, student_id)
+    profile = crud.get_profile(db, student_id)
+    records = crud.get_academic_records(db, student_id)
+    attendance = crud.get_attendance(db, student_id)
+    fees = crud.get_fees(db, student_id)
+
+    prediction = None
+    insights_data = None
+    if perf:
+        pred = get_risk_prediction(
+            attendance_percentage=perf["average_attendance"],
+            ct1_marks=perf["average_ct1"],
+            ct2_marks=perf["average_ct2"],
+            assignment_marks=perf.get("average_assignment", 0),
+            final_marks=perf["average_final_marks"]
+        )
+        prediction = pred
+
+        warnings = []
+        for att in attendance:
+            if att["attendance_percentage"] < 75:
+                warnings.append(f"Low attendance in {att.get('course_name', 'Subject')}: {att['attendance_percentage']:.1f}%")
+        
+        for r in records:
+            if r["final_marks"] < 50:
+                warnings.append(f"Failing Subject: {r.get('course_name')} ({r['final_marks']} / 100)")
+                
+        if pred["risk_level"] == "High":
+            warnings.append(f"CRITICAL: Aggregated analytics anticipate HIGH failure trajectory (probability: {pred['risk_probability']*100:.1f}%)")
+        elif pred["risk_level"] == "Medium":
+            warnings.append(f"WARNING: Slipping thresholds dictate MEDIUM risk factors.")
+
+        insights_data = {
+            "student_id": perf["student_id"],
+            "name": perf["name"],
+            "average_marks": perf["average_final_marks"],
+            "overall_attendance": perf["average_attendance"],
+            "failed_subjects": perf["failed_subjects"],
+            "risk_level": pred["risk_level"],
+            "risk_probability": pred["risk_probability"],
+            "warnings": warnings,
+        }
+
+    return {
+        "student": {
+            "id": student.id,
+            "name": student.name,
+            "department": student.department,
+            "admission_year": student.admission_year,
+            "role": student.role if student.role else "student",
+        },
+        "profile": profile,
+        "performance": perf,
+        "academic_records": records,
+        "attendance": attendance,
+        "fees": fees,
+        "prediction": prediction,
+        "insights": insights_data,
+    }
+
+
+# ========== SUB-ROUTES ==========
+
+@app.get("/students/{student_id}/profile", response_model=schemas.ProfileResponse)
+def get_student_profile(student_id: int, db: Session = Depends(get_db)):
+    profile = crud.get_profile(db, student_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    return profile
+
+@app.put("/students/{student_id}/profile", response_model=schemas.ProfileResponse)
+def update_profile(student_id: int, profile: schemas.ProfileCreate, db: Session = Depends(get_db)):
+    return crud.create_or_update_profile(db, student_id, profile)
+
+@app.post("/students/{student_id}/academic", response_model=schemas.AcademicRecordResponse)
+def update_academic(student_id: int, record: schemas.AcademicRecordCreate, db: Session = Depends(get_db)):
+    return crud.create_academic_record(db, record)
+
+@app.post("/students/{student_id}/attendance", response_model=schemas.AttendanceResponse)
+def update_attendance(student_id: int, attendance: schemas.AttendanceCreate, db: Session = Depends(get_db)):
+    return crud.add_attendance(db, student_id, attendance)
+
+@app.post("/students/{student_id}/fees", response_model=schemas.FeesResponse)
+def update_fees(student_id: int, fees: schemas.FeesCreate, db: Session = Depends(get_db)):
+    return crud.create_or_update_fees(db, student_id, fees)
 
 @app.post("/predict-risk/{student_id}")
-def predict_risk(student_id: int, db: Session = Depends(get_db)):
+def manual_predict_risk(student_id: int, db: Session = Depends(get_db)):
     perf = crud.get_student_performance(db=db, student_id=student_id)
     if not perf:
         raise HTTPException(status_code=404, detail="Student not found")
         
-    prediction = get_risk_prediction(perf["average_marks"], perf["failed_subjects"])
-    return prediction
+    return get_risk_prediction(
+        perf["average_attendance"], 
+        perf["average_ct1"], 
+        perf["average_ct2"], 
+        perf.get("average_assignment", 0), 
+        perf["average_final_marks"]
+    )
 
-@app.get("/stats")
-def get_general_stats(db: Session = Depends(get_db)):
-    total_students = db.query(models.Student).count()
-    from sqlalchemy import func
-    avg_query = db.query(func.avg(models.Grade.marks)).scalar()
-    avg_marks = float(avg_query) if avg_query else 0.0
-    return {
-        "total_students": total_students,
-        "average_marks": avg_marks
-    }
+@app.post("/feedback", response_model=schemas.FeedbackResponse)
+def submit_feedback(feedback: schemas.FeedbackCreate, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+    # Assuming current_user is a Student object
+    if getattr(current_user, "role", "student") != "student":
+        raise HTTPException(status_code=403, detail="Only students can submit feedback")
+
+    new_feedback = models.Feedback(
+        student_id=current_user.id,
+        teacher_name=feedback.teacher_name,
+        feedback_text=feedback.feedback_text,
+        image_url=feedback.image_url
+    )
+    db.add(new_feedback)
+    db.commit()
+    db.refresh(new_feedback)
+    return new_feedback
+
+@app.get("/feedback", response_model=list[schemas.FeedbackResponse])
+def get_feedback(db: Session = Depends(get_db), current_admin = Depends(get_current_admin)):
+    return db.query(models.Feedback).all()
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="0.0.0.0", port=10000)
