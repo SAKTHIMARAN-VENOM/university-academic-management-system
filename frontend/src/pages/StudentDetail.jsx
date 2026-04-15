@@ -21,6 +21,13 @@ import {
   Info,
 } from 'lucide-react'
 
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(amount ?? 0)
+
 // Render pure student data cleanly, exported so StudentDashboard can reuse it if needed
 export function StudentDetailsRenderer({ data, backAction }) {
   const { student, profile, performance, attendance, fees, prediction, insights } = data
@@ -45,7 +52,7 @@ export function StudentDetailsRenderer({ data, backAction }) {
         </div>
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">{student.name}</h2>
-          <p className="text-sm text-muted-foreground">{student.department} • Class of {student.admission_year}</p>
+          <p className="text-sm text-muted-foreground">{student.department} | Class of {student.admission_year}</p>
         </div>
       </div>
 
@@ -94,7 +101,7 @@ export function StudentDetailsRenderer({ data, backAction }) {
             <dl className="space-y-4 text-sm">
               <div className="flex justify-between items-center">
                 <dt className="text-muted-foreground">Average Marks</dt>
-                <dd className="font-bold text-2xl tabular-nums text-foreground">{performance?.average_marks?.toFixed(1) || '0.0'}</dd>
+                <dd className="font-bold text-2xl tabular-nums text-foreground">{performance?.average_final_marks?.toFixed(1) || '0.0'}</dd>
               </div>
               <div className="flex justify-between items-center border-t border-border pt-4">
                 <dt className="text-muted-foreground">Failed Subjects</dt>
@@ -217,15 +224,15 @@ export function StudentDetailsRenderer({ data, backAction }) {
                 </div>
                 <div className="flex justify-between border-t border-border pt-4">
                   <dt className="text-muted-foreground">Total Expected</dt>
-                  <dd className="font-medium tabular-nums">₹{fees.total_fees.toLocaleString()}</dd>
+                  <dd className="font-medium tabular-nums">{formatCurrency(fees.total_fees)}</dd>
                 </div>
                 <div className="flex justify-between border-t border-border pt-4">
                   <dt className="text-muted-foreground">Amount Paid</dt>
-                  <dd className="font-semibold tabular-nums text-emerald-500">₹{fees.paid_amount.toLocaleString()}</dd>
+                  <dd className="font-semibold tabular-nums text-emerald-500">{formatCurrency(fees.paid_amount)}</dd>
                 </div>
                 <div className="flex justify-between border-t border-border pt-4">
                   <dt className="text-muted-foreground">Amount Due</dt>
-                  <dd className="font-semibold tabular-nums text-red-500">₹{fees.due_amount.toLocaleString()}</dd>
+                  <dd className="font-semibold tabular-nums text-red-500">{formatCurrency(fees.due_amount)}</dd>
                 </div>
               </dl>
             )}
@@ -286,3 +293,5 @@ export default function StudentDetail() {
     </>
   )
 }
+
+

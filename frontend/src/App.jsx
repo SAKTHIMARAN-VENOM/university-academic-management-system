@@ -7,10 +7,12 @@ import Predictions from '@/pages/Predictions'
 import Profile from '@/pages/Profile'
 import Academic from '@/pages/Academic'
 import Attendance from '@/pages/Attendance'
+import ExamSchedule from '@/pages/ExamSchedule'
 import Fees from '@/pages/Fees'
 import Login from '@/pages/Login'
 import Feedback from '@/pages/Feedback'
 import Courses from '@/pages/Courses'
+import UploadAssignment from '@/pages/UploadAssignment'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
 
@@ -45,13 +47,16 @@ export default function App() {
               <Route path="/students" element={<ProtectedRoute allowedRoles={['admin']}><Students /></ProtectedRoute>} />
               <Route path="/students/:id" element={<ProtectedRoute allowedRoles={['admin']}><StudentDetail /></ProtectedRoute>} />
               <Route path="/predictions" element={<ProtectedRoute allowedRoles={['admin']}><Predictions /></ProtectedRoute>} />
+              <Route path="/exam-schedule" element={<ExamSchedule />} />
               
               {/* Shared or Student-specific Routes */}
               <Route path="/profile" element={<ProtectedRoute allowedRoles={['student']}><Profile /></ProtectedRoute>} />
               <Route path="/courses" element={<ProtectedRoute allowedRoles={['student']}><Courses /></ProtectedRoute>} />
               <Route path="/grades" element={<ProtectedRoute allowedRoles={['student']}><Academic /></ProtectedRoute>} />
               <Route path="/attendance" element={<ProtectedRoute allowedRoles={['student']}><Attendance /></ProtectedRoute>} />
+              <Route path="/student-exams" element={<ProtectedRoute allowedRoles={['student']}><Navigate to="/exam-schedule" replace /></ProtectedRoute>} />
               <Route path="/fees" element={<ProtectedRoute allowedRoles={['student']}><Fees /></ProtectedRoute>} />
+              <Route path="/upload-assignment" element={<ProtectedRoute allowedRoles={['student']}><UploadAssignment /></ProtectedRoute>} />
             </Route>
 
             {/* Fallback */}

@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Users, ShieldAlert, BookOpen, GraduationCap, CalendarCheck, MessageSquare, User, CreditCard } from 'lucide-react'
+import { LayoutDashboard, Users, ShieldAlert, BookOpen, GraduationCap, CalendarCheck, MessageSquare, User, FileClock, Upload } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 
 export function Sidebar() {
@@ -8,7 +8,8 @@ export function Sidebar() {
   const adminNav = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { to: '/students', icon: Users, label: 'Students' },
-    { to: '/predictions', icon: ShieldAlert, label: 'Predictions' },
+    { to: '/predictions', icon: ShieldAlert, label: 'Student Analysis' },
+    { to: '/exam-schedule', icon: FileClock, label: 'Exam Schedule' },
     { to: '/feedback', icon: MessageSquare, label: 'System Feedback' },
   ]
 
@@ -17,7 +18,10 @@ export function Sidebar() {
     { to: '/courses', icon: BookOpen, label: 'Courses' },
     { to: '/grades', icon: GraduationCap, label: 'Grades' },
     { to: '/attendance', icon: CalendarCheck, label: 'Attendance' },
+    { to: '/exam-schedule', icon: FileClock, label: 'Exam Schedule' },
     { to: '/feedback', icon: MessageSquare, label: 'Feedback' },
+    { to: '/upload-assignment', icon: Upload, label: 'Assignments' },
+    { to: '/profile', icon: User, label: 'Profile' },
   ]
 
   const navItems = role === 'admin' ? adminNav : studentNav

@@ -1,9 +1,12 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from . import crud, models, schemas
 from .database import engine, get_db
 from .ml.predict import get_risk_prediction
+import os
+import shutil
+from datetime import datetime
 
 # Re-enforce schema definitions naturally
 models.Base.metadata.create_all(bind=engine)
@@ -37,6 +40,14 @@ def login(request: schemas.LoginRequest, db: Session = Depends(get_db)):
         )
     access_token = create_access_token(data={"sub": user.login_id, "role": request.role})
     return {"access_token": access_token, "token_type": "bearer", "role": request.role}
+
+@app.get("/profile", response_model=schemas.CoreProfileUpdateResp)
+def get_user_profile(db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+    return crud.get_core_profile(db, current_user.id)
+
+@app.put("/profile", response_model=schemas.CoreProfileUpdateResp)
+def update_user_profile(profile_data: schemas.CoreProfileUpdateReq, db: Session = Depends(get_db), current_user = Depends(get_current_user)):
+    return crud.update_core_profile(db, current_user.id, profile_data)
 
 @app.get("/stats")
 def get_general_stats(db: Session = Depends(get_db)):
@@ -146,6 +157,24 @@ def update_academic(student_id: int, record: schemas.AcademicRecordCreate, db: S
 def update_attendance(student_id: int, attendance: schemas.AttendanceCreate, db: Session = Depends(get_db)):
     return crud.add_attendance(db, student_id, attendance)
 
+@app.get("/attendance/summary/{student_id}", response_model=schemas.AttendanceSummaryResponse)
+def get_attendance_summary(student_id: int, db: Session = Depends(get_db)):
+    student = db.query(models.Student).filter(models.Student.id == student_id).first()
+    if not student:
+        raise HTTPException(status_code=404, detail="Student not found")
+    return crud.get_attendance_summary(db, student_id)
+
+@app.get("/exam-schedule", response_model=list[schemas.ExamScheduleResponse])
+def get_exam_schedule(db: Session = Depends(get_db)):
+    return crud.get_exam_schedule(db)
+
+@app.get("/student-analysis/{student_id}", response_model=schemas.StudentAnalysisResponse)
+def get_student_analysis(student_id: int, db: Session = Depends(get_db)):
+    analysis = crud.get_student_analysis(db, student_id)
+    if not analysis:
+        raise HTTPException(status_code=404, detail="Student not found")
+    return analysis
+
 @app.post("/students/{student_id}/fees", response_model=schemas.FeesResponse)
 def update_fees(student_id: int, fees: schemas.FeesCreate, db: Session = Depends(get_db)):
     return crud.create_or_update_fees(db, student_id, fees)
@@ -184,6 +213,102 @@ def submit_feedback(feedback: schemas.FeedbackCreate, db: Session = Depends(get_
 @app.get("/feedback", response_model=list[schemas.FeedbackResponse])
 def get_feedback(db: Session = Depends(get_db), current_admin = Depends(get_current_admin)):
     return db.query(models.Feedback).all()
+
+# ========== ASSIGNMENT UPLOAD ==========
+
+UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+ALLOWED_EXTENSIONS = {".pdf", ".docx", ".pptx", ".ppt"}
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+
+
+@app.post("/assignment/upload")
+async def upload_assignment(
+    student_id: int = Form(...),
+    subject: str = Form(...),
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+):
+    # Validate file extension
+    _, ext = os.path.splitext(file.filename)
+    if ext.lower() not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid file type '{ext}'. Allowed: PDF, DOCX, PPT/PPTX",
+        )
+
+    # Validate file size
+    contents = await file.read()
+    if len(contents) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=400, detail="File size exceeds 5MB limit")
+
+    # Save file to uploads/
+    safe_filename = f"{student_id}_{subject.replace(' ', '_')}_{int(datetime.utcnow().timestamp())}{ext.lower()}"
+    file_path = os.path.join(UPLOAD_DIR, safe_filename)
+    with open(file_path, "wb") as f:
+        f.write(contents)
+
+    # Check if record exists → UPDATE, else → INSERT
+    existing = (
+        db.query(models.Assignment)
+        .filter(
+            models.Assignment.student_id == student_id,
+            models.Assignment.subject == subject,
+        )
+        .first()
+    )
+
+    if existing:
+        # Remove old file if it exists
+        if existing.file_path and os.path.exists(existing.file_path):
+            try:
+                os.remove(existing.file_path)
+            except OSError:
+                pass
+        existing.file_path = file_path
+        existing.updated_at = datetime.utcnow()
+        db.commit()
+        db.refresh(existing)
+        return {"message": f"Assignment for '{subject}' updated successfully", "action": "updated", "id": existing.id}
+    else:
+        new_assignment = models.Assignment(
+            student_id=student_id,
+            subject=subject,
+            file_path=file_path,
+        )
+        db.add(new_assignment)
+        db.commit()
+        db.refresh(new_assignment)
+        return {"message": f"Assignment for '{subject}' uploaded successfully", "action": "inserted", "id": new_assignment.id}
+
+
+@app.get("/assignment/subjects")
+def get_assignment_subjects(db: Session = Depends(get_db)):
+    """Return list of available subjects (course names) for the dropdown."""
+    courses = db.query(models.Course).all()
+    return [{"id": c.id, "name": c.course_name} for c in courses]
+
+
+@app.get("/assignments/{student_id}")
+def get_student_assignments(student_id: int, db: Session = Depends(get_db)):
+    """Return all assignments for a given student."""
+    assignments = (
+        db.query(models.Assignment)
+        .filter(models.Assignment.student_id == student_id)
+        .all()
+    )
+    return [
+        {
+            "id": a.id,
+            "subject": a.subject,
+            "file_path": a.file_path,
+            "uploaded_at": a.uploaded_at.isoformat() if a.uploaded_at else None,
+            "updated_at": a.updated_at.isoformat() if a.updated_at else None,
+        }
+        for a in assignments
+    ]
+
 
 if __name__ == "__main__":
     import uvicorn

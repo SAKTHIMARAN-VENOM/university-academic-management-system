@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from . import models, schemas
-from datetime import datetime
+from datetime import datetime, date
 
 def create_student(db: Session, student: schemas.StudentCreate):
     db_student = models.Student(**student.model_dump())
@@ -139,6 +139,39 @@ def create_or_update_profile(db: Session, student_id: int, profile: schemas.Prof
 def get_profile(db: Session, student_id: int):
     return db.query(models.StudentProfile).filter(models.StudentProfile.student_id == student_id).first()
 
+def get_core_profile(db: Session, student_id: int):
+    student = db.query(models.Student).filter(models.Student.id == student_id).first()
+    return student
+
+def update_core_profile(db: Session, student_id: int, updates: schemas.CoreProfileUpdateReq):
+    student = db.query(models.Student).filter(models.Student.id == student_id).first()
+    
+    changes = []
+    if getattr(student, "name", None) != updates.name:
+        changes.append(("name", student.name, updates.name))
+        student.name = updates.name
+        
+    if getattr(student, "email", None) != updates.email:
+        changes.append(("email", student.email, updates.email))
+        student.email = updates.email
+        
+    if getattr(student, "department", None) != updates.department:
+        changes.append(("department", student.department, updates.department))
+        student.department = updates.department
+        
+    for field, old_val, new_val in changes:
+        log = models.ProfileUpdateLog(
+            student_id=student_id,
+            field_changed=field,
+            old_value=str(old_val),
+            new_value=str(new_val)
+        )
+        db.add(log)
+        
+    db.commit()
+    db.refresh(student)
+    return student
+
 
 # --- Attendance ---
 def add_attendance(db: Session, student_id: int, attendance: schemas.AttendanceCreate):
@@ -180,6 +213,95 @@ def get_attendance(db: Session, student_id: int):
         adict["course_name"] = cname
         res.append(adict)
     return res
+
+def get_attendance_summary(db: Session, student_id: int):
+    records = db.query(models.Attendance, models.Course.course_name).join(
+        models.Course, models.Course.id == models.Attendance.course_id
+    ).filter(models.Attendance.student_id == student_id).all()
+
+    total_present_hours = 0
+    total_absent_hours = 0
+    subject_wise_attendance = []
+
+    for attendance, course_name in records:
+        total_present_hours += attendance.present_hours
+        total_absent_hours += attendance.absent_hours
+        subject_wise_attendance.append({
+            "subject": course_name,
+            "present_hours": attendance.present_hours,
+            "absent_hours": attendance.absent_hours,
+            "attendance_percentage": round(attendance.attendance_percentage, 1),
+        })
+
+    total_hours = total_present_hours + total_absent_hours
+    overall_percentage = round((total_present_hours / total_hours) * 100, 1) if total_hours > 0 else 0.0
+
+    return {
+        "total_present_hours": total_present_hours,
+        "total_absent_hours": total_absent_hours,
+        "overall_percentage": overall_percentage,
+        "subject_wise_attendance": subject_wise_attendance,
+    }
+
+def get_exam_schedule(db: Session):
+    return db.query(models.ExamSchedule).order_by(models.ExamSchedule.date.asc(), models.ExamSchedule.session.asc()).all()
+
+def get_student_analysis(db: Session, student_id: int):
+    student = db.query(models.Student).filter(models.Student.id == student_id).first()
+    if not student:
+        return None
+
+    attendance_rows = db.query(models.Attendance, models.Course.course_name).join(
+        models.Course, models.Course.id == models.Attendance.course_id
+    ).filter(models.Attendance.student_id == student_id).all()
+
+    marks_rows = db.query(models.AcademicRecord, models.Course.course_name).join(
+        models.Course, models.Course.id == models.AcademicRecord.course_id
+    ).filter(models.AcademicRecord.student_id == student_id).all()
+
+    attendance = []
+    marks = []
+    insights = []
+    suggestions = set()
+    present_hours = 0
+    absent_hours = 0
+
+    for attendance_row, course_name in attendance_rows:
+        percentage = round(attendance_row.attendance_percentage, 1)
+        attendance.append({
+            "subject": course_name,
+            "percentage": percentage,
+        })
+        present_hours += attendance_row.present_hours
+        absent_hours += attendance_row.absent_hours
+
+        if percentage < 75:
+            insights.append(f"Low attendance in {course_name}")
+            suggestions.add("Improve attendance")
+
+    for record, course_name in marks_rows:
+        score = round(record.final_marks, 1)
+        marks.append({
+            "subject": course_name,
+            "score": score,
+        })
+
+        if score < 50:
+            insights.append(f"Low performance in {course_name}")
+            suggestions.add("Study weak subjects")
+
+        if record.assignment_marks <= 0:
+            insights.append(f"Pending assignments in {course_name}")
+            suggestions.add("Complete assignments")
+
+    return {
+        "attendance": attendance,
+        "marks": marks,
+        "present_hours": present_hours,
+        "absent_hours": absent_hours,
+        "insights": insights,
+        "suggestions": sorted(suggestions),
+    }
 
 
 # --- Fees ---

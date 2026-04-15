@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime, Date
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from .database import Base
@@ -10,6 +10,7 @@ class Student(Base):
     login_id = Column(String, unique=True, index=True)
     password_hash = Column(String)
     name = Column(String, index=True)
+    email = Column(String, index=True, nullable=True)
     department = Column(String, index=True)
     admission_year = Column(Integer)
     role = Column(String, default="student")
@@ -112,6 +113,18 @@ class Attendance(Base):
     course = relationship("Course", back_populates="attendances")
 
 
+class ExamSchedule(Base):
+    __tablename__ = "exam_schedule"
+
+    id = Column(Integer, primary_key=True, index=True)
+    subject_code = Column(String, nullable=False, index=True)
+    subject_name = Column(String, nullable=False)
+    semester = Column(Integer, nullable=False, index=True)
+    date = Column(Date, nullable=False, index=True)
+    session = Column(String, nullable=False)
+    time = Column(String, nullable=False)
+
+
 class Fees(Base):
     __tablename__ = "fees"
 
@@ -135,3 +148,28 @@ class PaymentHistory(Base):
     payment_method = Column(String, default="BANK_TRANSFER")
 
     student = relationship("Student", back_populates="payments")
+
+class ProfileUpdateLog(Base):
+    __tablename__ = "profile_updates"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False)
+    field_changed = Column(String, nullable=False)
+    old_value = Column(String)
+    new_value = Column(String)
+    timestamp = Column(DateTime, default=datetime.utcnow)
+
+    student = relationship("Student")
+
+
+class Assignment(Base):
+    __tablename__ = "assignments"
+
+    id = Column(Integer, primary_key=True, index=True)
+    student_id = Column(Integer, ForeignKey("students.id"), nullable=False)
+    subject = Column(String, nullable=False)
+    file_path = Column(String, nullable=False)
+    uploaded_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    student = relationship("Student")

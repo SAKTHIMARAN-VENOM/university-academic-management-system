@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Topbar } from '@/components/Topbar'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { PageLoader, Spinner } from '@/components/ui/spinner'
@@ -21,7 +22,6 @@ import {
   Pie,
   Legend
 } from 'recharts'
-import { StudentDetailsRenderer } from '@/pages/StudentDetail'
 function AdminDashboard() {
   const [stats, setStats] = useState(null)
   const [topStudents, setTopStudents] = useState([])
@@ -203,25 +203,25 @@ function StudentDashboard() {
   return (
     <div className="p-6 md:p-8 space-y-6">
       <div>
-        <h2 className="text-3xl font-bold tracking-tight font-serif text-slate-800">
+        <h2 className="text-3xl font-bold tracking-tight font-serif text-foreground">
           Welcome back, {data.student.name.split(' ')[0]}!
         </h2>
-        <p className="text-slate-500 mt-1">Here is your quick academic summary for the semester.</p>
+        <p className="text-muted-foreground mt-1">Here is your quick academic summary for the semester.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="shadow hover:shadow-md transition-shadow border-slate-200">
+        <Card className="shadow hover:shadow-md transition-shadow border-border">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm uppercase tracking-wider font-semibold text-slate-500">Total Courses</CardTitle>
+            <CardTitle className="text-sm uppercase tracking-wider font-semibold text-muted-foreground">Total Courses</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-4xl justify-center font-bold text-blue-600">{totalCourses}</div>
           </CardContent>
         </Card>
 
-        <Card className="shadow hover:shadow-md transition-shadow border-slate-200">
+        <Card className="shadow hover:shadow-md transition-shadow border-border">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm uppercase tracking-wider font-semibold text-slate-500">Attendance %</CardTitle>
+            <CardTitle className="text-sm uppercase tracking-wider font-semibold text-muted-foreground">Attendance %</CardTitle>
           </CardHeader>
           <CardContent>
             <div className={`text-4xl font-bold ${Number(attendancePercentage) < 75 ? 'text-red-500' : 'text-emerald-500'}`}>
@@ -230,9 +230,9 @@ function StudentDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="shadow hover:shadow-md transition-shadow border-slate-200">
+        <Card className="shadow hover:shadow-md transition-shadow border-border">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm uppercase tracking-wider font-semibold text-slate-500">Predicted SGPA</CardTitle>
+            <CardTitle className="text-sm uppercase tracking-wider font-semibold text-muted-foreground">Predicted SGPA</CardTitle>
           </CardHeader>
           <CardContent>
             <div className={`text-4xl font-bold ${Number(sgpa) < 5.0 ? 'text-red-500' : 'text-blue-600'}`}>
@@ -243,20 +243,20 @@ function StudentDashboard() {
       </div>
 
       <div className="mt-8">
-        <h3 className="text-xl font-semibold mb-4 text-slate-800">Quick Navigation</h3>
+        <h3 className="text-xl font-semibold mb-4 text-foreground">Quick Navigation</h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <a href="/courses" className="flex items-center justify-center p-6 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md hover:border-blue-300 hover:text-blue-600 transition-all font-medium text-slate-700">
+          <Link to="/courses" className="flex items-center justify-center p-6 bg-card border border-border rounded-xl shadow-sm hover:shadow-md hover:border-blue-300 hover:text-blue-600 transition-all font-medium text-card-foreground">
             Current Courses
-          </a>
-          <a href="/grades" className="flex items-center justify-center p-6 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md hover:border-blue-300 hover:text-blue-600 transition-all font-medium text-slate-700">
+          </Link>
+          <Link to="/grades" className="flex items-center justify-center p-6 bg-card border border-border rounded-xl shadow-sm hover:shadow-md hover:border-blue-300 hover:text-blue-600 transition-all font-medium text-card-foreground">
             Grades & Records
-          </a>
-          <a href="/attendance" className="flex items-center justify-center p-6 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md hover:border-blue-300 hover:text-blue-600 transition-all font-medium text-slate-700">
+          </Link>
+          <Link to="/attendance" className="flex items-center justify-center p-6 bg-card border border-border rounded-xl shadow-sm hover:shadow-md hover:border-blue-300 hover:text-blue-600 transition-all font-medium text-card-foreground">
             Attendance Insights
-          </a>
-          <a href="/feedback" className="flex items-center justify-center p-6 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md hover:border-blue-300 hover:text-blue-600 transition-all font-medium text-slate-700">
+          </Link>
+          <Link to="/feedback" className="flex items-center justify-center p-6 bg-card border border-border rounded-xl shadow-sm hover:shadow-md hover:border-blue-300 hover:text-blue-600 transition-all font-medium text-card-foreground">
             Submit Feedback
-          </a>
+          </Link>
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import os
 import sys
+from datetime import date, timedelta
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sqlalchemy import text
@@ -47,6 +48,16 @@ def run_seed():
     db.add_all(courses)
     db.commit()
     for c in courses: db.refresh(c)
+
+    exam_schedule_rows = [
+        models.ExamSchedule(subject_code="CS301", subject_name="Data Structures", semester=4, date=date.today() + timedelta(days=10), session="FN", time="09:30 AM - 12:30 PM"),
+        models.ExamSchedule(subject_code="CS302", subject_name="Database Systems", semester=4, date=date.today() + timedelta(days=13), session="AN", time="01:30 PM - 04:30 PM"),
+        models.ExamSchedule(subject_code="CS303", subject_name="Operating Systems", semester=4, date=date.today() + timedelta(days=16), session="FN", time="09:30 AM - 12:30 PM"),
+        models.ExamSchedule(subject_code="CS304", subject_name="Computer Networks", semester=4, date=date.today() + timedelta(days=19), session="AN", time="01:30 PM - 04:30 PM"),
+        models.ExamSchedule(subject_code="CS305", subject_name="Machine Learning", semester=4, date=date.today() + timedelta(days=22), session="FN", time="09:30 AM - 12:30 PM"),
+    ]
+    db.add_all(exam_schedule_rows)
+    db.commit()
     
     student_names = [f"Student {i}" for i in range(1, 16)]
     
@@ -111,6 +122,8 @@ def run_seed():
             ct1 = min(20, max(0, int(base_skill * 20 + random.uniform(-3, 3))))
             ct2 = min(20, max(0, int(base_skill * 20 + random.uniform(-3, 3))))
             asm = min(20, max(0, int(base_skill * 20 + random.uniform(-1, 3))))
+            if random.random() < 0.15:
+                asm = 0
             
             # Final is out of 100 but typically 60% weight if ct1,ct2,asm is 40.
             # We'll just define final_marks out of 100 directly matching skill.

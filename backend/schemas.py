@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, date
 
 class StudentBase(BaseModel):
     name: str
@@ -78,6 +78,16 @@ class ProfileResponse(ProfileCreate):
     class Config:
         from_attributes = True
 
+class CoreProfileUpdateReq(BaseModel):
+    name: str
+    email: Optional[str] = None
+    department: Optional[str] = None
+
+class CoreProfileUpdateResp(CoreProfileUpdateReq):
+    id: int
+    class Config:
+        from_attributes = True
+
 class AttendanceCreate(BaseModel):
     course_id: int
     present_hours: int
@@ -93,6 +103,46 @@ class AttendanceResponse(BaseModel):
     attendance_percentage: float
     class Config:
         from_attributes = True
+
+class AttendanceSummaryItem(BaseModel):
+    subject: str
+    present_hours: int
+    absent_hours: int
+    attendance_percentage: float
+
+class AttendanceSummaryResponse(BaseModel):
+    total_present_hours: int
+    total_absent_hours: int
+    overall_percentage: float
+    subject_wise_attendance: List[AttendanceSummaryItem]
+
+class ExamScheduleResponse(BaseModel):
+    id: int
+    subject_code: str
+    subject_name: str
+    semester: int
+    date: date
+    session: str
+    time: str
+
+    class Config:
+        from_attributes = True
+
+class StudentAnalysisAttendanceItem(BaseModel):
+    subject: str
+    percentage: float
+
+class StudentAnalysisMarksItem(BaseModel):
+    subject: str
+    score: float
+
+class StudentAnalysisResponse(BaseModel):
+    attendance: List[StudentAnalysisAttendanceItem]
+    marks: List[StudentAnalysisMarksItem]
+    present_hours: int
+    absent_hours: int
+    insights: List[str]
+    suggestions: List[str]
 
 class PaymentHistoryResponse(BaseModel):
     id: int

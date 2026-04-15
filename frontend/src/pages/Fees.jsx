@@ -1,12 +1,19 @@
 import { useState, useEffect } from 'react'
 import { Topbar } from '@/components/Topbar'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { PageLoader } from '@/components/ui/spinner'
 import { EmptyState } from '@/components/ui/empty-state'
 import { getStudentFull } from '@/services/api'
 import { useAuth } from '@/contexts/AuthContext'
-import { CreditCard, History } from 'lucide-react'
+import { History } from 'lucide-react'
+
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(amount ?? 0)
 
 export default function Fees() {
   const { studentId } = useAuth()
@@ -50,16 +57,16 @@ export default function Fees() {
               <CardContent className="space-y-6">
                  <div>
                    <p className="text-sm text-muted-foreground">Total Billed</p>
-                   <p className="text-2xl font-bold tabular-nums">₹{f.total_fees.toLocaleString()}</p>
+                   <p className="text-2xl font-bold tabular-nums">{formatCurrency(f.total_fees)}</p>
                  </div>
                  <div className="flex justify-between border-t border-border pt-4">
                    <div>
                      <p className="text-xs text-emerald-500 uppercase font-semibold">Cleared</p>
-                     <p className="text-lg font-medium tabular-nums">₹{f.paid_amount.toLocaleString()}</p>
+                     <p className="text-lg font-medium tabular-nums">{formatCurrency(f.paid_amount)}</p>
                    </div>
                    <div className="text-right">
                      <p className="text-xs text-red-500 uppercase font-semibold">Remaining</p>
-                     <p className="text-lg font-medium tabular-nums">₹{f.due_amount.toLocaleString()}</p>
+                     <p className="text-lg font-medium tabular-nums">{formatCurrency(f.due_amount)}</p>
                    </div>
                  </div>
               </CardContent>
@@ -88,7 +95,7 @@ export default function Fees() {
                           <td className="py-2.5 px-3 font-mono text-xs">TXN-{h.id}</td>
                           <td className="py-2.5 px-3">{new Date(h.date).toLocaleDateString()}</td>
                           <td className="py-2.5 px-3"><Badge variant="outline">{h.payment_method}</Badge></td>
-                          <td className="py-2.5 px-3 text-right font-medium text-emerald-500">+ ₹{h.amount.toLocaleString()}</td>
+                          <td className="py-2.5 px-3 text-right font-medium text-emerald-500">+ {formatCurrency(h.amount)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -103,3 +110,4 @@ export default function Fees() {
     </>
   )
 }
+

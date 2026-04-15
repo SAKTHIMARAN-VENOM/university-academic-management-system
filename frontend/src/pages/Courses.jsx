@@ -49,8 +49,8 @@ export default function Courses() {
       <Topbar title="Current Academic Courses" />
       <div className="p-6 md:p-8 space-y-6">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight font-serif text-slate-800">Your Registered Courses</h2>
-          <p className="text-sm text-slate-500">Overview of the current semester's curriculum.</p>
+          <h2 className="text-2xl font-semibold tracking-tight font-serif text-foreground">Your Registered Courses</h2>
+          <p className="text-sm text-muted-foreground">Overview of the current semester's curriculum.</p>
         </div>
 
         {courses.length === 0 ? (
@@ -58,24 +58,24 @@ export default function Courses() {
         ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {courses.map(course => (
-                <Card key={course.course_id} className="shadow hover:shadow-md transition-all border-slate-200">
+                <Card key={course.course_id} className="shadow hover:shadow-md transition-all border-border">
                 <CardHeader className="flex flex-row items-start gap-4 pb-4">
-                    <div className="h-10 w-10 min-w-10 bg-blue-50 rounded-lg flex items-center justify-center border border-blue-100">
+                    <div className="h-10 w-10 min-w-10 bg-blue-500/10 rounded-lg flex items-center justify-center border border-blue-500/20">
                       <BookOpen className="h-5 w-5 text-blue-600" />
                     </div>
                     <div>
-                      <CardTitle className="text-lg text-slate-800">{course.course_name || `Course #${course.course_id}`}</CardTitle>
+                      <CardTitle className="text-lg text-card-foreground">{course.course_name || `Course #${course.course_id}`}</CardTitle>
                       <CardDescription className="uppercase tracking-wider text-xs font-semibold mt-1">Course Code: #{course.course_id}</CardDescription>
                     </div>
                 </CardHeader>
-                <CardContent className="pt-2 border-t border-slate-50 bg-slate-50/50 rounded-b-xl pb-4">
+                <CardContent className="pt-2 border-t border-border/60 bg-muted/30 rounded-b-xl pb-4">
                     <div className="flex justify-between items-center text-sm">
-                        <span className="text-slate-500 font-medium">Credits:</span>
-                        <span className="font-semibold text-slate-700">4 Credits</span>
+                        <span className="text-muted-foreground font-medium">Credits:</span>
+                        <span className="font-semibold text-foreground">4 Credits</span>
                     </div>
                     <div className="flex justify-between items-center text-sm mt-2">
-                        <span className="text-slate-500 font-medium">Status:</span>
-                        <span className="font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full text-xs">Active</span>
+                        <span className="text-muted-foreground font-medium">Status:</span>
+                        <span className="font-semibold text-emerald-600 bg-emerald-500/10 px-2 py-0.5 rounded-full text-xs">Active</span>
                     </div>
                 </CardContent>
                 </Card>

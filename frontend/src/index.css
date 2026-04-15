@@ -1,5 +1,5 @@
-@import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@300;400;700&display=swap');
+@import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -75,5 +75,19 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+  html, body, #root {
+    min-height: 100%;
+  }
+  input, textarea, select {
+    color: var(--color-foreground) !important;
+    background-color: var(--color-background) !important;
+  }
+  option {
+    color: var(--color-foreground) !important;
+    background-color: var(--color-card) !important;
+  }
+  ::placeholder {
+    color: var(--color-muted-foreground) !important;
   }
 }

@@ -51,22 +51,22 @@ export default function Feedback() {
     return (
       <div className="space-y-6">
         <div>
-          <h2 className="text-2xl font-bold text-slate-800 font-serif">University Feedback Logs</h2>
-          <p className="text-slate-500">Review all standardized feedback submitted by students.</p>
+          <h2 className="text-2xl font-bold text-foreground font-serif">University Feedback Logs</h2>
+          <p className="text-muted-foreground">Review all standardized feedback submitted by students.</p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {adminFeedbacks.map((fb) => (
-            <div key={fb.id} className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col">
+            <div key={fb.id} className="bg-card p-6 rounded-xl shadow-sm border border-border flex flex-col text-card-foreground">
               <div className="flex justify-between items-start mb-4">
                 <div>
-                  <h3 className="font-semibold text-slate-800">{fb.teacher_name}</h3>
-                  <p className="text-xs text-slate-500">Student ID: {fb.student_id}</p>
+                  <h3 className="font-semibold text-card-foreground">{fb.teacher_name}</h3>
+                  <p className="text-xs text-muted-foreground">Student ID: {fb.student_id}</p>
                 </div>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-muted-foreground">
                   {new Date(fb.timestamp).toLocaleDateString()}
                 </span>
               </div>
-              <p className="text-sm text-slate-600 flex-grow bg-slate-50 p-3 rounded-lg border border-slate-100 block">
+              <p className="text-sm text-muted-foreground flex-grow bg-muted/40 p-3 rounded-lg border border-border block">
                 "{fb.feedback_text}"
               </p>
               {fb.image_url && (
@@ -79,7 +79,7 @@ export default function Feedback() {
             </div>
           ))}
           {adminFeedbacks.length === 0 && (
-            <div className="col-span-full py-12 text-center text-slate-500">
+            <div className="col-span-full py-12 text-center text-muted-foreground">
               No feedback collected yet.
             </div>
           )}
@@ -92,36 +92,36 @@ export default function Feedback() {
   return (
     <div className="max-w-2xl mx-auto space-y-8">
       <div>
-        <h2 className="text-2xl font-bold text-slate-800 font-serif flex items-center gap-2">
+        <h2 className="text-2xl font-bold text-foreground font-serif flex items-center gap-2">
           <MessageSquare className="w-6 h-6 text-blue-600" />
           Academic Feedback
         </h2>
-        <p className="text-slate-500 mt-1">Submit your constructive feedback regarding courses or faculty.</p>
+        <p className="text-muted-foreground mt-1">Submit your constructive feedback regarding courses or faculty.</p>
       </div>
 
       {submitted ? (
-        <div className="bg-green-50 text-green-800 p-8 rounded-xl border border-green-100 flex flex-col items-center text-center">
+        <div className="bg-green-500/10 text-green-800 dark:text-green-200 p-8 rounded-xl border border-green-500/20 flex flex-col items-center text-center">
           <CheckCircle2 className="w-16 h-16 text-green-500 mb-4" />
           <h3 className="text-xl font-semibold mb-2">Thank You!</h3>
-          <p className="text-green-700">Your feedback has been securely submitted to the administration.</p>
+          <p className="text-green-700 dark:text-green-300">Your feedback has been securely submitted to the administration.</p>
           <button 
             onClick={() => setSubmitted(false)}
-            className="mt-6 px-4 py-2 bg-white text-green-700 border border-green-200 rounded-lg hover:bg-green-50 transition-colors font-medium text-sm"
+            className="mt-6 px-4 py-2 bg-card text-green-700 dark:text-green-300 border border-green-500/20 rounded-lg hover:bg-green-500/10 transition-colors font-medium text-sm"
           >
             Submit Another
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow-sm border border-slate-100 space-y-6">
+        <form onSubmit={handleSubmit} className="bg-card p-6 rounded-xl shadow-sm border border-border space-y-6 text-card-foreground">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Faculty / Course Reference
             </label>
             <select
               required
               value={teacherName}
               onChange={(e) => setTeacherName(e.target.value)}
-              className="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 text-sm"
+              className="w-full px-4 py-2.5 border border-border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-muted/40 text-sm"
             >
               <option value="">Select Faculty...</option>
               <option value="Dr. Alan Turing">Dr. Alan Turing</option>
@@ -132,7 +132,7 @@ export default function Feedback() {
           </div>
 
           <div>
-             <label className="block text-sm font-medium text-slate-700 mb-2">
+             <label className="block text-sm font-medium text-foreground mb-2">
               Detailed Feedback
             </label>
             <textarea
@@ -140,20 +140,20 @@ export default function Feedback() {
               rows={5}
               value={feedbackText}
               onChange={(e) => setFeedbackText(e.target.value)}
-              className="w-full px-4 py-3 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 text-sm resize-none"
+              className="w-full px-4 py-3 border border-border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-muted/40 text-sm resize-none"
               placeholder="Please provide specific, constructive details..."
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2">
               Supporting Image URL (Optional)
             </label>
             <input
               type="url"
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
-              className="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50 text-sm"
+              className="w-full px-4 py-2.5 border border-border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-muted/40 text-sm"
               placeholder="https://..."
             />
           </div>

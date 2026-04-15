@@ -22,6 +22,9 @@ export const getTopStudents = () => api.get('/top-students')
 export const getStudents = () => api.get('/students')
 export const getStudentPerformance = (id) => api.get(`/student-performance/${id}`)
 export const predictRisk = (id) => api.post(`/predict-risk/${id}`)
+export const getAttendanceSummary = (id) => api.get(`/attendance/summary/${id}`)
+export const getExamSchedule = () => api.get('/exam-schedule')
+export const getStudentAnalysis = (id) => api.get(`/student-analysis/${id}`)
 export const getStudentProfile = (id) => api.get(`/students/${id}/profile`)
 export const getStudentAttendance = (id) => api.get(`/students/${id}/attendance`)
 export const getStudentFees = (id) => api.get(`/students/${id}/fees`)
@@ -31,5 +34,15 @@ export const getStudentFull = (id) => api.get(`/students/${id}/full`)
 export const getStudentPrediction = (id) => api.get(`/students/${id}/prediction`)
 export const submitFeedback = (data) => api.post('/feedback', data)
 export const getFeedbacks = () => api.get('/feedback')
+export const getCoreProfile = () => api.get('/profile')
+export const updateCoreProfile = (data) => api.put('/profile', data)
+
+// Assignment APIs
+export const getAssignmentSubjects = () => api.get('/assignment/subjects')
+export const uploadAssignment = (formData) =>
+  api.post('/assignment/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+export const getStudentAssignments = (studentId) => api.get(`/assignments/${studentId}`)
 
 export default api

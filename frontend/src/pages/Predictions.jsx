@@ -6,9 +6,11 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Spinner } from '@/components/ui/spinner'
 import { EmptyState } from '@/components/ui/empty-state'
-import { predictRisk } from '@/services/api'
-import { ShieldAlert, Search } from 'lucide-react'
-import { Progress } from '@/components/ui/progress'
+import { getStudentAnalysis } from '@/services/api'
+import { ShieldAlert, Search, Lightbulb, ClipboardList } from 'lucide-react'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, PieChart, Pie, Cell } from 'recharts'
+
+const DONUT_COLORS = ['#3b82f6', '#ef4444']
 
 export default function Predictions() {
   const [studentId, setStudentId] = useState('')
@@ -23,36 +25,39 @@ export default function Predictions() {
     setError(null)
     setResult(null)
     try {
-      const res = await predictRisk(studentId.trim())
+      const res = await getStudentAnalysis(studentId.trim())
       setResult(res.data)
     } catch (err) {
       if (err.response?.status === 404) {
         setError('Student records missing or unidentifiable.')
       } else {
-        setError('Model inference failed. Check analytical engine.')
+        setError('Unable to generate student performance analysis.')
       }
     } finally {
       setLoading(false)
     }
   }
 
-  const riskVariant = result?.risk_level === 'High' ? 'danger' : result?.risk_level === 'Medium' ? 'warning' : 'success'
-  const probVal = result ? result.risk_probability * 100 : 0
-  const barClass = result?.risk_level === 'High' ? 'bg-red-500' : result?.risk_level === 'Medium' ? 'bg-amber-500' : 'bg-emerald-500'
+  const attendanceData = result?.attendance || []
+  const marksData = result?.marks || []
+  const donutData = result ? [
+    { name: 'Present Hours', value: result.present_hours },
+    { name: 'Absent Hours', value: result.absent_hours },
+  ] : []
 
   return (
     <>
-      <Topbar title="Predictive Analytics" />
-      <div className="p-6 md:p-8 space-y-6 max-w-2xl">
+      <Topbar title="Student Performance Analysis" />
+      <div className="p-6 md:p-8 space-y-6">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Manual Risk Assessment</h2>
-          <p className="text-sm text-muted-foreground">Run targeted scikit-learn models directly over isolated records.</p>
+          <h2 className="text-2xl font-semibold tracking-tight">Student Performance Analysis</h2>
+          <p className="text-sm text-muted-foreground">Review attendance, marks, and actionable academic insights for an individual student.</p>
         </div>
 
-        <Card className="border-border shadow-sm">
+        <Card className="border-border shadow-sm max-w-2xl">
           <CardHeader>
-            <CardTitle className="text-lg">Target Selector</CardTitle>
-            <CardDescription>Input definitive numeric identifiers only.</CardDescription>
+            <CardTitle className="text-lg">Student Lookup</CardTitle>
+            <CardDescription>Enter a valid student ID and run the database-backed analysis.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handlePredict} className="flex flex-col sm:flex-row gap-3">
@@ -61,14 +66,14 @@ export default function Predictions() {
                 <Input
                   type="number"
                   min="1"
-                  placeholder="Execute prediction on ID..."
+                  placeholder="Enter student ID..."
                   value={studentId}
                   onChange={(e) => setStudentId(e.target.value)}
                   className="pl-9 bg-muted/40"
                 />
               </div>
               <Button type="submit" disabled={loading || !studentId.trim()} className="w-full sm:w-auto">
-                {loading ? <Spinner className="h-4 w-4 text-primary-foreground" /> : 'Run Inference'}
+                {loading ? <Spinner className="h-4 w-4 text-primary-foreground" /> : 'Run Analysis'}
               </Button>
             </form>
           </CardContent>
@@ -82,27 +87,147 @@ export default function Predictions() {
         )}
 
         {result && (
-          <Card className="border-border/50 shadow-md transform transition-all animate-in fade-in slide-in-from-bottom-4">
-            <CardHeader className="bg-muted/20 border-b border-border/50">
-              <CardTitle className="text-sm text-muted-foreground">Inference Complete</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-6">
-              <div className="space-y-6">
-                <div className="flex justify-between items-center bg-card">
-                  <div className="text-sm font-medium text-muted-foreground">Determined Baseline Risk</div>
-                  <Badge variant={riskVariant} className="text-sm px-3 py-1 font-bold tracking-widest">{result.risk_level.toUpperCase()}</Badge>
-                </div>
-                
-                <div className="space-y-2">
-                  <div className="flex justify-between items-end">
-                    <span className="text-sm font-medium text-muted-foreground">Failure Confidence Factor</span>
-                    <span className="text-3xl font-bold tabular-nums font-mono">{probVal.toFixed(2)}%</span>
-                  </div>
-                  <Progress value={probVal} barClassName={barClass} className="h-3 shadow-inner" />
-                </div>
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
+            <div className="grid gap-6 xl:grid-cols-2">
+              <Card className="border-border/50 shadow-md">
+                <CardHeader>
+                  <CardTitle>Attendance Chart</CardTitle>
+                  <CardDescription>Subject vs attendance percentage.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {attendanceData.length === 0 ? (
+                    <EmptyState title="No attendance data available" />
+                  ) : (
+                    <div className="h-[320px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={attendanceData} margin={{ top: 20, right: 20, left: 0, bottom: 10 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.3} vertical={false} />
+                          <XAxis dataKey="subject" axisLine={false} tickLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 12 }} />
+                          <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tickFormatter={(value) => `${value}%`} tick={{ fill: 'var(--color-muted-foreground)' }} />
+                          <Tooltip formatter={(value) => [`${value}%`, 'Attendance']} />
+                          <Legend />
+                          <Bar dataKey="percentage" name="Attendance %" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/50 shadow-md">
+                <CardHeader>
+                  <CardTitle>Marks Chart</CardTitle>
+                  <CardDescription>Subject vs marks.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {marksData.length === 0 ? (
+                    <EmptyState title="No marks data available" />
+                  ) : (
+                    <div className="h-[320px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={marksData} margin={{ top: 20, right: 20, left: 0, bottom: 10 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.3} vertical={false} />
+                          <XAxis dataKey="subject" axisLine={false} tickLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 12 }} />
+                          <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: 'var(--color-muted-foreground)' }} />
+                          <Tooltip formatter={(value) => [`${value}`, 'Marks']} />
+                          <Legend />
+                          <Bar dataKey="score" name="Marks" fill="#10b981" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
+              <Card className="border-border/50 shadow-md">
+                <CardHeader>
+                  <CardTitle>Present vs Absent Hours</CardTitle>
+                  <CardDescription>Overall attendance split for the selected student.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {donutData.length === 0 || donutData.every((item) => item.value === 0) ? (
+                    <EmptyState title="No attendance hours available" />
+                  ) : (
+                    <div className="h-[320px] w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={donutData}
+                            dataKey="value"
+                            nameKey="name"
+                            innerRadius={75}
+                            outerRadius={110}
+                            paddingAngle={3}
+                            label={({ name, value }) => `${name}: ${value}h`}
+                          >
+                            {donutData.map((entry, index) => (
+                              <Cell key={entry.name} fill={DONUT_COLORS[index % DONUT_COLORS.length]} />
+                            ))}
+                          </Pie>
+                          <Tooltip formatter={(value) => [`${value}h`, 'Hours']} />
+                          <Legend />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <div className="grid gap-6">
+                <Card className="border-border/50 shadow-md">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <ShieldAlert className="h-4 w-4 text-amber-500" />
+                      Insights
+                    </CardTitle>
+                    <CardDescription>Weaknesses detected from attendance, marks, and assignments.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {result.insights.length === 0 ? (
+                      <EmptyState title="No weaknesses detected" />
+                    ) : (
+                      <div className="space-y-3">
+                        {result.insights.map((item, index) => (
+                          <div key={`${item}-${index}`} className="flex items-start gap-3 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-sm">
+                            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                            <span>{item}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                <Card className="border-border/50 shadow-md">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <ClipboardList className="h-4 w-4 text-blue-600" />
+                      Suggestions
+                    </CardTitle>
+                    <CardDescription>Recommended next steps based on the identified issues.</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {result.suggestions.length === 0 ? (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Lightbulb className="h-4 w-4 text-emerald-500" />
+                        No suggestions generated because no major issues were found.
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {result.suggestions.map((item, index) => (
+                          <Badge key={`${item}-${index}`} variant="secondary" className="px-3 py-1 text-sm">
+                            {item}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
       </div>
     </>
